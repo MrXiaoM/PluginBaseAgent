@@ -35,7 +35,7 @@ module.exports = {
     type: z.string().optional().describe("members 的接收者类型；会沿继承链搜索可见成员"),
     configuration: z.string().optional().describe("可选的 Gradle 配置名"),
     transitive: z.boolean().optional().describe("dependencies 是否附带传递依赖边"),
-    limit: z.number().int().min(1).max(20).optional().describe("最大结果数，默认 8"),
+    limit: z.union([z.number(), z.string()]).optional().describe('最大结果数，1 至 20 的整数，默认 8；可传 4 或 "4"'),
     verbose: z.boolean().optional().describe("show 附带归档路径与哈希；members 附带已确认的 Javadoc 页面路径和摘要"),
   }),
   async execute({ action, query, module, type, configuration, transitive, limit, verbose }) {
@@ -57,7 +57,13 @@ module.exports = {
       if (configuration?.trim()) args.push("--configuration", configuration)
       if (transitive) args.push("--transitive")
     }
-    if (limit) args.push("--limit", String(limit))
+    if (limit !== undefined) {
+      const value = typeof limit === "string" ? Number(limit) : limit
+      if (!Number.isInteger(value) || value < 1 || value > 20) {
+        return '错误：limit 必须是 1 至 20 的整数，例如 4 或 "4"。'
+      }
+      args.push("--limit", String(value))
+    }
     return runCli(args)
   },
 }

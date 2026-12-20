@@ -24,7 +24,9 @@
 | 查看构件摘要 | `action: "show"`、`query: "GAV 或哈希前缀"` |
 | 查看主 JAR、sources/Javadoc 路径与哈希 | `action: "show"`、`query: "GAV 或哈希前缀"`、`verbose: true` |
 
-`members` 的 `verbose: true` 返回 SQLite 已保存且唯一确认的 `javadoc` 页面条目路径和 `documentation` 短摘要，不重新读取 Javadoc 归档；资料有歧义或缺失时不猜测。`limit` 只在结果较多时设置，范围为 `1` 至 `20`。`dependencies` 可使用 `configuration` 限定 Gradle 配置。
+`members` 的 `verbose: true` 返回 SQLite 已保存且唯一确认的 `javadoc` 页面条目路径和 `documentation` 短摘要，不重新读取 Javadoc 归档；资料有歧义或缺失时不猜测。`dependencies` 可使用 `configuration` 限定 Gradle 配置。
+
+`limit` 只在结果较多时设置，**可以不传入此参数**，默认值为 `8`。Roo Code 和 Zoo Code 均可传数字或数字字符串，`limit: 4` 与 `limit: "4"` 等效。若输入无法转换为 `1` 至 `20` 的整数，工具会返回参数错误，不执行查询。
 
 ## 推荐顺序
 
