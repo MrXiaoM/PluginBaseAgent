@@ -20,7 +20,17 @@ skill/
 
 资源 ZIP 是由当前项目文档真源生成的构建产物，不在 `assets/` 维护第二份可编辑文档。不要手工修改 ZIP 内文件；应修改当前项目根目录的真源后重新构建。
 
-## 重建资源包
+## 构建完整发行包
+
+在本仓库根目录执行：
+
+```shell
+python scripts/build_release.py
+```
+
+该命令先重建下述资源包，再生成 `out/PluginBaseAgent.zip`。解压后，根目录包含 `QUICKSTART.md` 和 `skill/`，可直接按指南复制其中的 `skill/minecraft-pluginbase-development/` 目录。无需单独解压内置的 `agent-dev-kit.zip`。
+
+## 仅重建资源包
 
 在当前文档项目根目录执行：
 

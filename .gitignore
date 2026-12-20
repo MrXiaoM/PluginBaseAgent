@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 
 skill/minecraft-pluginbase-development/assets/agent-dev-kit.zip
+
+/out/

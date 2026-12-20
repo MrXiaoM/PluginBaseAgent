@@ -1,6 +1,17 @@
 # PluginBase Agent 开发文档
 
-使用者从零创建项目、安装 Skill 与释放项目内资料包时，请先阅读 [`QUICKSTART.md`](QUICKSTART.md)。
+**构建发行包**（在本仓库根目录执行）：
+
+> ```shell
+> python scripts/build_release.py
+> ```
+> 脚本会先重建 `agent-dev-kit.zip`，再将包含该资源包的 `skill/` 目录和 `QUICKSTART.md` 打包为 `out/PluginBaseAgent.zip`。
+
+你也可以不构建，从本仓库的 [Releases](https://github.com/MrXiaoM/PluginBaseAgent/releases) 中下载发行包。
+
+使用者从零创建项目、安装 Skill 与释放项目内资料包时，请先阅读 [`QUICKSTART.md`](QUICKSTART.md)，这篇指南将帮助你安装释放资料，并初始化项目。
+
+------
 
 这是面向 Agent 的 Minecraft 服务端插件开发规范包，服务于使用 `PluginBase` 的 Gradle 插件项目。
 
@@ -74,7 +85,7 @@
 
 ## Skill 分发
 
-可安装的 Skill 位于 `skill/minecraft-pluginbase-development/`，它包含简短的 `SKILL.md`、安全释放脚本和由当前文档真源生成的 `assets/agent-dev-kit.zip`。分发与重建步骤见 `skill/README.md`：修改本项目文档或工具后，执行 `python scripts/build_skill_package.py` 重新生成资源包。
+可安装的 Skill 位于 `skill/minecraft-pluginbase-development/`，它包含简短的 `SKILL.md`、安全释放脚本和由当前文档真源生成的 `assets/agent-dev-kit.zip`。完整发行包使用开头的构建命令；仅重建内置资源包时，执行 `python scripts/build_skill_package.py`。详见 `skill/README.md`。
 
 将整个 `minecraft-pluginbase-development/` 目录安装到目标插件项目中所用 AI 开发工具的**项目级 Skill 目录**；目录内的 `SKILL.md` 必须保持在对应目录根部：
 

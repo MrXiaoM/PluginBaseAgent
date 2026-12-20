@@ -42,9 +42,9 @@ def is_distributable(relative: Path) -> bool:
     return not any(part in EXCLUDED_PARTS for part in relative.parts) and relative.suffix not in EXCLUDED_SUFFIXES
 
 
-def source_files() -> list[tuple[Path, Path]]:
+def source_files(sources: tuple[Path, ...] = KIT_SOURCES) -> list[tuple[Path, Path]]:
     entries: list[tuple[Path, Path]] = []
-    for relative in KIT_SOURCES:
+    for relative in sources:
         source = PROJECT_ROOT / relative
         if not source.exists():
             raise RuntimeError(f"找不到分发源：{source}")
@@ -68,26 +68,31 @@ def sha256(path: Path) -> str:
             digest.update(chunk)
 
 
-def build(output: Path, entries: list[tuple[Path, Path]]) -> None:
+def write_archive(output: Path, entries: list[tuple[Path, Path]], manifest: dict | None = None) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(delete=False, suffix=".zip", dir=output.parent) as temporary:
         temporary_path = Path(temporary.name)
     try:
-        manifest = {
-            "schemaVersion": 1,
-            "contentRoot": "agent-dev",
-            "files": [
-                {"path": str(destination).replace("\\", "/"), "sha256": sha256(source)}
-                for source, destination in entries
-            ],
-        }
         with zipfile.ZipFile(temporary_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             for source, destination in entries:
-                archive.write(source, str(destination).replace("\\", "/"))
-            archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+                archive.write(source, destination.as_posix())
+            if manifest is not None:
+                archive.writestr("manifest.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
         temporary_path.replace(output)
     finally:
         temporary_path.unlink(missing_ok=True)
+
+
+def build(output: Path, entries: list[tuple[Path, Path]]) -> None:
+    manifest = {
+        "schemaVersion": 1,
+        "contentRoot": "agent-dev",
+        "files": [
+            {"path": destination.as_posix(), "sha256": sha256(source)}
+            for source, destination in entries
+        ],
+    }
+    write_archive(output, entries, manifest)
 
 
 def main() -> int:
