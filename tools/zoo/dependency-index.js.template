@@ -1,13 +1,18 @@
 const { execFile } = require("child_process")
+const fs = require("fs")
 const path = require("path")
 const { promisify } = require("util")
 const { z } = require("zod/v4")
 
 const execFileAsync = promisify(execFile)
-const workspaceRoot = process.cwd()
+// 只使用安装此工具的项目根目录，不继承扩展宿主的工作目录。
+const workspaceRoot = path.resolve(__dirname, "..", "..")
 const cliPath = path.join(workspaceRoot, "agent-dev", "tools", "dependency_index.py")
 
 async function runCli(args) {
+  if (!fs.statSync(cliPath, { throwIfNoEntry: false })?.isFile()) {
+    return `错误：找不到项目索引脚本：${cliPath}`
+  }
   try {
     const { stdout, stderr } = await execFileAsync(
       "python",

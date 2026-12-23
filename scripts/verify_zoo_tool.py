@@ -28,10 +28,15 @@ def load_module(name: str, path: Path):
 
 
 def verify_dynamic_import(tool: Path, root: Path) -> None:
-    # 临时 CLI 只回显收到的实参，验证工具的实际转发结果，无需 Gradle 索引。
-    (root / "agent-dev" / "tools" / "dependency_index.py").write_text(
-        "import json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8"
-    )
+    project = tool.parents[2]
+    # 宿主和项目各放一个探针，分别验证脚本位置、实际工作目录和 --project。
+    for base in (root, project):
+        probe = base / "agent-dev" / "tools" / "dependency_index.py"
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        probe.write_text(
+            "import json, os, sys\nprint(json.dumps([__file__, os.getcwd(), *sys.argv[1:]]))\n",
+            encoding="utf-8",
+        )
     script = root / "verify-import.mjs"
     script.write_text(
         "import assert from 'node:assert/strict';\n"
@@ -40,10 +45,14 @@ def verify_dynamic_import(tool: Path, root: Path) -> None:
         "const tool = Object.values(loaded).find((value) => value?.name === 'pluginbase_dependency_index');\n"
         "if (!tool || typeof tool.execute !== 'function' || !tool.parameters?._def) process.exit(2);\n"
         "const run = (params) => tool.execute(tool.parameters.parse({ action: 'modules', ...params }));\n"
-        "const suffix = ['--project', process.cwd(), '--json'];\n"
-        "assert.deepEqual(JSON.parse(await run({})), ['modules', ...suffix]);\n"
+        "import path from 'node:path';\n"
+        "const project = process.argv[3];\n"
+        "assert.notEqual(project, process.cwd());\n"
+        "const prefix = [path.join(project, 'agent-dev', 'tools', 'dependency_index.py'), project, 'modules'];\n"
+        "const suffix = ['--project', project, '--json'];\n"
+        "assert.deepEqual(JSON.parse(await run({})), [...prefix, ...suffix]);\n"
         "for (const [limit, expected] of [[4, '4'], ['4', '4'], [' 04.0 ', '4'], [1, '1'], ['20', '20']]) {\n"
-        "  assert.deepEqual(JSON.parse(await run({ limit })), ['modules', '--limit', expected, ...suffix]);\n"
+        "  assert.deepEqual(JSON.parse(await run({ limit })), [...prefix, '--limit', expected, ...suffix]);\n"
         "}\n"
         "for (const limit of ['', '  ', '4x', 'NaN', 'Infinity', 4.5, '4.5', 0, '0', 21, '21']) {\n"
         "  assert.match(await run({ limit }), /^错误：limit.*1.*20/, JSON.stringify(limit));\n"
@@ -56,7 +65,7 @@ def verify_dynamic_import(tool: Path, root: Path) -> None:
         newline="\n",
     )
     result = subprocess.run(
-        ["node", str(script), str(tool)],
+        ["node", str(script), str(tool), str(project)],
         cwd=root,
         encoding="utf-8",
         capture_output=True,
@@ -64,6 +73,7 @@ def verify_dynamic_import(tool: Path, root: Path) -> None:
     )
     if result.returncode:
         raise RuntimeError(f"Zoo JS 工具动态加载或参数验证失败：{result.stderr or result.stdout}")
+    print(f"通过：宿主目录 {root}；Python 脚本位于项目内，实际工作目录与 --project 均为 {project}")
     payload = json.loads(result.stdout)
     if payload["name"] != "pluginbase_dependency_index":
         raise RuntimeError(f"Zoo JS 工具名称错误：{payload}")
@@ -126,12 +136,16 @@ def main() -> int:
         if cli_tool.read_bytes() != TEMPLATE_PATH.read_bytes():
             raise RuntimeError("CLI 没有创建预期的 Zoo JS 工具")
         assert_runtime(cli_tool.parent)
+        verify_dynamic_import(cli_tool, root)
         cli_tool.write_text("module.exports = { name: 'custom' }\n", encoding="utf-8")
         forced = subprocess.run(command + ["--force"], cwd=PROJECT_ROOT, encoding="utf-8", capture_output=True, check=False)
         if forced.returncode or cli_tool.read_bytes() != TEMPLATE_PATH.read_bytes():
             raise RuntimeError(f"CLI --force 未覆盖 Zoo JS 工具：{forced.stderr or forced.stdout}")
 
         generated_package = (tool.parent / "package.json").exists()
+        zoo_dir = (project / ".roo").rename(project / ".zoo")
+        verify_dynamic_import(zoo_dir / "tools" / tool.name, root)
+        print("通过：从 .zoo/tools/ 加载后仍在同一项目根目录执行。")
     print("通过：Roo/Zoo 工具的 limit 支持数字和数字字符串，省略时沿用默认值，无效输入返回参数错误。")
     print(f"通过：Zoo JS 工具可经 Node 动态加载，受限查询包含 show 的详细归档路径以及 members 的 Javadoc 摘要、页面路径转发，且不含 status 或日常 CLI sync 引导；两个安装入口均安装 zod@{ZOD_VERSION}，未生成锁文件，npm 生成 package.json：{generated_package}。")
     return 0
