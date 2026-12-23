@@ -4,6 +4,13 @@ PluginBase 使用 Holder 体系组织项目功能，并可在插件启用时自�
 
 本文是创建普通项目 Holder/Module、选择本地 `AbstractModule`、添加 `@AutoRegister`、使用 `inst()` 与配置优先级时的首选依据。本文已覆盖的常规架构规则不得再通过阅读框架 `AbstractPluginHolder` 或 `AbstractModule` 源码重复确认；只有本文未定义、当前调用需要精确签名或运行语义，或构建/索引结果与本文冲突时，才通过依赖索引读取最小相关资料。
 
+## 写代码前先选生命周期
+
+- 已有模块负责该功能时，直接扩展它。没有合适归属的常驻功能入口，默认用项目 `func/AbstractModule` + `@AutoRegister`。注解负责发现和构造，基类负责注册到 Holder 表；不要再从主类 `new` 同一模块。
+- 需要插件上下文但由上层控制实例寿命时，考虑本地 `AbstractPluginHolder`；纯计算、数据对象和每玩家会话不应为获得快捷方法而变成全局模块。
+- 写通用 API 前，先看所属模块继承的便捷方法。模块自身监听时，在构造器中调用一次 `registerEvents()`，不要再调用 `plugin.getServer().getPluginManager().registerEvents(this, plugin)`。重载只更新状态，不重复挂监听；没有监听就不调用。
+- 其他能力也遵循同一顺序。若确需独立于模块的短期注册，先确认框架是否支持所需释放时机；不支持时说明缺口，由创建者负责注销，并验证提前结束和插件停用两条路径。
+
 ## 基础类型
 
 - `AbstractPluginHolder<T extends BukkitPlugin>`：持有主类实例的基础功能类，可参与配置重载、模块加载完成通知、停用通知、事件/命令注册等。

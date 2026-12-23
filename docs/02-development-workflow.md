@@ -20,10 +20,12 @@
 
 ## 阶段 2：选择实现层
 
+先按 `pluginbase/auto-register-and-holders.md` 确定谁负责创建、注册、重载和清理。优先复用已有模块；新增常驻入口默认使用项目 `AbstractModule` + `@AutoRegister`。例如新增登录监听，先在所属模块中使用继承的 `registerEvents()`，而不是在主类维护监听器列表。
+
 按下列优先级决定实现位置：
 
-1. 目标 Spigot API 已提供、且符合目标版本与兼容性要求的稳定能力；
-2. `PluginBase` 已提供的跨版本或跨服务端抽象；
+1. 项目和 `PluginBase` 已提供且符合需求的托管机制、便捷方法或兼容抽象；
+2. 框架未覆盖的底层操作，默认使用目标版本稳定的 Spigot API；
 3. 已明确选择 Paper 后的 Paper 能力，并隔离为适配层；
 4. 用户明确允许且完成版本资料核验后的 NMS/CraftBukkit 实现；
 5. 无法满足时，向用户说明边界，而不是构造未验证接口。

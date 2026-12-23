@@ -23,7 +23,8 @@
 
 - [ ] 主类继承 `BukkitPlugin`，没有覆写 `onLoad`、`onEnable`、`onDisable`。
 - [ ] Options 与实际使用的数据库、Adventure、Bungee、经济、动态库能力一致。
-- [ ] 功能模块使用正确的项目 Holder/Module 基类。
+- [ ] 已复用职责匹配的模块；新增常驻入口默认使用本地 `AbstractModule` + `@AutoRegister`，没有手动重复构造或另写生命周期分发。
+- [ ] 模块自身监听优先调用继承的 `registerEvents()`，重载后一次事件仍只处理一次。绕过框架便捷方法时，有具体能力缺口和明确的清理责任人。
 - [ ] `@AutoRegister` 类具备正确继承关系和主类构造器。
 - [ ] `requirePlugins`、`priority` 与 `plugin.yml` 依赖声明一致。
 - [ ] `paper` 模块若被引入，原因是 Spigot/Paper 双端物品/库存兼容或已验证的对应框架能力。

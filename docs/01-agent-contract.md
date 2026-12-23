@@ -22,7 +22,7 @@
 
 ## API 选择规则
 
-1. 默认只引用目标 Spigot API 中可证明存在的类型与成员。
+1. 先选项目和 PluginBase 已有的托管机制与便捷方法。需要直接调用服务端 API 时，默认只引用目标 Spigot API 中可证明存在的类型与成员。
 2. 选择 Paper 后，仍优先使用兼容的 Bukkit/Spigot 表面；仅把没有等价替代的 Paper 调用隔离在小范围适配层。
 3. 不得因为 Paper 继承 Bukkit API 就认定任意 Paper 代码可在 Spigot 服务端运行。
 4. 不得把网络帖子、记忆中的方法名、其它版本的编译结果或 IDE 自动补全当作目标版本存在性的证明。
@@ -65,7 +65,7 @@
 1. 插件主类继承 `top.mrxiaom.pluginbase.BukkitPlugin`，并使用其构造器 `options()` 设定能力。
 2. 不得覆写 `onLoad()`、`onEnable()`、`onDisable()`；使用 `beforeLoad()`、`beforeEnable()`、`afterEnable()`、`beforeDisable()` 等框架扩展点。
 3. 必须将 `PluginBase` 打入插件 JAR，并将 `top.mrxiaom.pluginbase` 重定位到插件私有包；不把它作为要求服务器额外安装的前置插件。
-4. 若使用自动注册模块，必须遵守 `@AutoRegister`、Holder 基类、构造器和 `META-INF/PluginBaseHolders` 的规则。
+4. 优先复用已有模块；新建常驻功能入口默认继承本地 `func/AbstractModule` 并标注 `@AutoRegister`，遵守构造器和 `META-INF/PluginBaseHolders` 规则。优先使用 `AbstractPluginHolder` 的 `registerEvents()` 等便捷方法和模块生命周期回调。绕过现有机制必须说明具体缺口及替代方案如何避免重复注册和资源泄漏。
 5. 使用调度、物品栏和物品编辑时，先使用框架抽象；不能直接假设 Bukkit 调度或某个版本的物品 API 满足 Folia/Paper 兼容需求。
 
 详见 `pluginbase/`。

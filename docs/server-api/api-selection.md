@@ -1,6 +1,6 @@
 # 服务端 API 选择
 
-本资料包以 **Spigot API 优先** 为默认策略。这里的“优先”指业务代码的编译表面与接口选择，不等于拒绝在 Paper 服务端运行；使用 Spigot API 编译的插件通常可以运行在兼容的 Paper 服务端。只有需求明确需要 Paper 专有能力时，才进入 Paper API 路径。
+先使用项目和 PluginBase 已有的托管机制与便捷方法。**Spigot API 优先** 只用于底层服务端 API 之间的选择，不是绕过框架的理由。例如模块自身监听应调用继承的 `registerEvents()`，而不是直接调用 Bukkit 注册接口。使用 Spigot API 编译的插件通常可以运行在兼容的 Paper 服务端。只有需求明确需要 Paper 专有能力时，才进入 Paper API 路径。
 
 ## 决策表
 

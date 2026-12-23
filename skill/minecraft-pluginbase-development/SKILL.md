@@ -27,7 +27,10 @@ description: Guides development, maintenance, review, and version upgrades of Gr
 
 1. 先读取 `agent-dev/state/environment.json`，确认 `gradleUserHomes`；在上下文恢复后不得因丢失临时环境信息改查默认 C 盘缓存。需要单次诊断时才显式传入 `--gradle-user-home`。
 2. 原样记录用户指定的 Minecraft 版本；不得将 `1.21.11` 改为 `1.21.1`，不得把 `26.2` 改为旧式版本格式。若对版本命名有疑问，按 `agent-dev/docs/server-api/minecraft-version-integrity.md` 使用原样版本号查询 Wiki。
-3. 默认选择 Spigot API。只有用户明确选择 Paper，或目标项目已验证需要 Paper 专有能力时才进入 Paper 路径；PluginBase 的 `paper` 模块用于 Spigot/Paper 双端物品/库存工厂回退，不等于可直接调用 Paper API。
+3. 先确定生命周期归属，再选服务端 API。涉及功能入口、监听、重载或停用时，先读 `agent-dev/docs/pluginbase/auto-register-and-holders.md`：
+   - 复用职责匹配的已有模块；新建常驻功能入口默认继承项目 `func/AbstractModule` 并标注 `@AutoRegister`，不得再手动构造。纯计算类和玩家会话不自动注册。
+   - 优先用 `AbstractPluginHolder` 继承链提供的便捷方法。模块自身监听在构造器 `super(plugin)` 后调用一次 `registerEvents()`，不在主类或重载时重复注册。按需覆写模块的 `onModulesLoaded()`、`reloadConfig(...)`、`onDisable()`，不手写回调分发。
+   - 只有框架无法满足具体需求时才退回通用实现；交付时说明缺口及注册、清理责任。仅在选择底层服务端 API 时默认选择 Spigot API。只有用户明确选择 Paper，或目标项目已验证需要 Paper 专有能力时才进入 Paper 路径；PluginBase 的 `paper` 模块不等于可直接调用 Paper API。
 4. 先读取任务对应的设计文档和目标项目相邻实现，再决定是否需要查询依赖资料。`agent-dev/docs/pluginbase/` 已覆盖主类、Holder、模块、生命周期、重定位和并发等设计边界；其结论足以指导架构和常规实现时，不得为了重复确认而读取 `AbstractPluginHolder`、`AbstractModule` 或其它框架源码。只有设计文档未覆盖、当前调用确实需要精确签名或运行语义，或构建、索引结果与文档冲突时，才查询并读取对应构件的最小资料条目。
 5. 不读取、不推断、不记录 `LibrariesResolver-Gradle` 的隐式 PluginBase 版本，也不将其作为模块选择或 API 调用的依据。先确认 `pluginBaseModules` 是否声明所需能力；需要实际构件、GAV、公开运行签名或资料路径时，只查询 Gradle 依赖索引。确实改变模块集合时，只修改 `pluginBaseModules`，并在获准同步的条件下重建索引后查询实际解析结果。
 6. 涉及已有依赖、PluginBase 模块、服务端 API 或 Shadow 重定位时，先读取相关 `agent-dev/state/notes/*.md`；只把已验证且会影响后续实现的使用习惯、生命周期、封装、重定位边界和已拒绝方案更新到笔记。依赖、模块或封装变化后，立即删除或更新过期笔记；完整规则见 `agent-dev/docs/evidence/dependency-notes.md`。
