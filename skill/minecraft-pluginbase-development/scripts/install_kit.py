@@ -27,12 +27,23 @@ GRADLE_HOME_INIT_SCRIPT = (
 )
 
 
+def path_text(value: str) -> str:
+    # cmd.exe 会将单引号原样传给 Python。
+    if len(value) > 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        return value[1:-1]
+    return value
+
+
+def cli_path(value: str) -> Path:
+    return Path(path_text(value))
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         description="一次完成 agent-dev 释放、本地 Gradle 环境配置和首次依赖索引同步。"
     )
-    result.add_argument("--project", type=Path, required=True, help="目标 Gradle 插件项目根目录")
-    result.add_argument("--gradle-user-home", help="仅在 Gradle Wrapper 无法启动时的显式诊断覆盖；正常安装由 Gradle 自身报告目录")
+    result.add_argument("--project", type=cli_path, required=True, help="目标 Gradle 插件项目根目录")
+    result.add_argument("--gradle-user-home", type=path_text, help="仅在 Gradle Wrapper 无法启动时的显式诊断覆盖；正常安装由 Gradle 自身报告目录")
     result.add_argument("--force", action="store_true", help="覆盖 agent-dev 中已有的受管文件")
     result.add_argument("--skip-index", action="store_true", help="仅释放并配置环境，不执行首次依赖索引同步")
     result.add_argument("--dry-run", action="store_true", help="只显示将执行的动作，不写入或同步")

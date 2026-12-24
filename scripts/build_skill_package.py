@@ -27,11 +27,22 @@ EXCLUDED_PARTS = {"__pycache__", ".git", "state"}
 EXCLUDED_SUFFIXES = {".pyc"}
 
 
+def path_text(value: str) -> str:
+    # cmd.exe 会将单引号原样传给 Python。
+    if len(value) > 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        return value[1:-1]
+    return value
+
+
+def cli_path(value: str) -> Path:
+    return Path(path_text(value))
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         description="构建 minecraft-pluginbase-development Skill 的 agent-dev 资源包。"
     )
-    result.add_argument("--output", type=Path, default=OUTPUT_PATH, help="资源 ZIP 输出路径")
+    result.add_argument("--output", type=cli_path, default=OUTPUT_PATH, help="资源 ZIP 输出路径")
     result.add_argument("--dry-run", action="store_true", help="只列出将写入资源包的文件")
     return result
 

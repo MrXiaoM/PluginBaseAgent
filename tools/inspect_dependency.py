@@ -20,16 +20,23 @@ GITHUB_RELEASES = "https://api.github.com/repos/Vineflower/vineflower/releases/l
 USER_AGENT = "PluginBaseAgent-dependency-inspector"
 
 
+def archive_path(value: str) -> Path:
+    # cmd.exe 会将单引号原样传给 Python。
+    if len(value) > 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        value = value[1:-1]
+    return Path(value)
+
+
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
         description="直接读取 sources JAR，或临时下载 Vineflower 反编译主 JAR 中的单个类。"
     )
     commands = result.add_subparsers(dest="command", required=True)
     source = commands.add_parser("source", help="从 sources JAR 直接输出一个 Java 源文件")
-    source.add_argument("--sources", type=Path, required=True, help="依赖索引 show --verbose 返回的 sources 路径")
+    source.add_argument("--sources", type=archive_path, required=True, help="依赖索引 show --verbose 返回的 sources 路径")
     source.add_argument("--class", dest="class_name", required=True, help="完整二进制类名，例如 example.api.Sample")
     decompile = commands.add_parser("decompile", help="临时下载 Vineflower 并反编译主 JAR 中的一个类")
-    decompile.add_argument("--jar", type=Path, required=True, help="依赖索引 show --verbose 返回的 file 路径")
+    decompile.add_argument("--jar", type=archive_path, required=True, help="依赖索引 show --verbose 返回的 file 路径")
     decompile.add_argument("--class", dest="class_name", required=True, help="完整二进制类名，例如 example.api.Sample")
     return result
 

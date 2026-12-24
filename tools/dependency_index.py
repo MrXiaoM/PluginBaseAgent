@@ -134,14 +134,25 @@ class IndexError(EvidenceError):
     """索引构建或读取失败。"""
 
 
+def path_text(value: str) -> str:
+    # cmd.exe 会将单引号原样传给 Python。
+    if len(value) > 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        return value[1:-1]
+    return value
+
+
+def cli_path(value: str) -> Path:
+    return Path(path_text(value))
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="按 Gradle 模块查询 SQLite 依赖、类和公开 Java API 索引。")
-    root.add_argument("--state", type=Path, default=STATE_ROOT, help="agent-dev 本地状态目录")
+    root.add_argument("--state", type=cli_path, default=STATE_ROOT, help="agent-dev 本地状态目录")
     subcommands = root.add_subparsers(dest="command", required=True)
 
     sync_parser = subcommands.add_parser("sync", help="同步 Gradle 模块、依赖、类与公开 API 到 SQLite")
     add_project_argument(sync_parser)
-    sync_parser.add_argument("--gradle-user-home", help="单次 Gradle/资料缓存目录覆盖")
+    sync_parser.add_argument("--gradle-user-home", type=path_text, help="单次 Gradle/资料缓存目录覆盖")
     sync_parser.add_argument("--configuration", action="append", default=[], help="只同步名称匹配的可解析配置，可重复")
     sync_parser.add_argument("--no-api", action="store_true", help="只索引依赖与类名，不读取 sources/Javadoc")
     sync_parser.add_argument("--workers", type=int, help=f"并行处理构件的工作线程数，默认按 CPU 自动选择，最大 {MAX_ARTIFACT_WORKERS}")
@@ -185,7 +196,7 @@ def parser() -> argparse.ArgumentParser:
 
 
 def add_project_argument(command: argparse.ArgumentParser) -> None:
-    command.add_argument("--project", type=Path, default=Path("."), help="目标 Gradle 插件项目根目录，默认当前目录")
+    command.add_argument("--project", type=cli_path, default=Path("."), help="目标 Gradle 插件项目根目录，默认当前目录")
 
 
 def add_output_arguments(command: argparse.ArgumentParser) -> None:

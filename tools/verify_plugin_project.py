@@ -30,10 +30,21 @@ class Finding:
         return f"{self.level} {self.code}{location}：{self.message}"
 
 
+def path_text(value: str) -> str:
+    # cmd.exe 会将单引号原样传给 Python。
+    if len(value) > 2 and value[0] in ("'", '"') and value[-1] == value[0]:
+        return value[1:-1]
+    return value
+
+
+def cli_path(value: str) -> Path:
+    return Path(path_text(value))
+
+
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description="检查 PluginBase 插件项目的构建、资源和源码约定。")
-    root.add_argument("--project", type=Path, default=Path.cwd(), help="目标插件项目根目录")
-    root.add_argument("--jar", type=Path, help="额外检查指定 Shadow JAR 内容")
+    root.add_argument("--project", type=cli_path, default=Path.cwd(), help="目标插件项目根目录")
+    root.add_argument("--jar", type=cli_path, help="额外检查指定 Shadow JAR 内容")
     root.add_argument("--json", action="store_true", help="以 JSON 输出检查结果")
     return root
 
